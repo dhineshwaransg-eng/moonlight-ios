@@ -1,10 +1,7 @@
 name: CI
 
 on:
-  push:
-  pull_request:
-    branches:
-      - master
+  # Upstream CI disabled on push in this fork to save macOS minutes; run by hand if needed.
   workflow_dispatch:
 
 concurrency:

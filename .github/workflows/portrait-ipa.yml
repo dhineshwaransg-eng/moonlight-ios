@@ -1,0 +1,61 @@
+name: Portrait IPA
+
+# Builds an UNSIGNED Moonlight .ipa from the official source, with portrait allowed on iPad.
+# Sign and install it with a sideloading tool and your Apple ID.
+# Lean on macOS minutes: manual start only, one Release build, arm64 only, no simulator download.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portrait-ipa
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Use the newest Xcode on the runner
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Download dependencies
+        run: python3 setup-deps.py
+
+      - name: Build (unsigned, Release, arm64)
+        run: |
+          set -o pipefail
+          xcodebuild -project Moonlight.xcodeproj -scheme Moonlight \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            PRODUCT_BUNDLE_IDENTIFIER=local.moonlight.portrait \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            -quiet build
+
+      - name: Package .ipa
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry Moonlight-Portrait.ipa Payload
+          ls -l Moonlight-Portrait.ipa
+
+      - name: Upload .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moonlight-Portrait-ipa
+          path: Moonlight-Portrait.ipa
+          retention-days: 30
