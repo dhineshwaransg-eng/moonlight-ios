@@ -2,10 +2,14 @@ name: Portrait IPA
 
 # Builds an UNSIGNED Moonlight .ipa from the official source, with portrait allowed on iPad.
 # Sign and install it with a sideloading tool and your Apple ID.
-# Lean on macOS minutes: manual start only, one Release build, arm64 only, no simulator download.
+# Lean on macOS minutes: runs only on a push to the portrait branch (or by hand), one Release
+# build, arm64 only, no simulator download. Re-run an old run from the Actions page to rebuild.
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - portrait
 
 permissions:
   contents: read
